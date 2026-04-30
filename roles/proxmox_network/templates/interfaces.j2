@@ -1,0 +1,73 @@
+# Managed by Ansible — do not edit manually
+# Node    : {{ inventory_hostname }}
+# Generated: {{ ansible_date_time.iso8601 | default('unknown') }}
+
+# --- Loopback ---
+auto lo
+iface lo inet loopback
+        post-up  ip address add {{ loopback_ip }}/32 dev lo
+        pre-down ip address del {{ loopback_ip }}/32 dev lo
+
+# --- Physical / Bridge / VLAN ---
+{% for iface in network_interfaces %}
+{% if iface.description is defined %}
+
+# {{ iface.description }}
+{% endif %}
+auto {{ iface.name }}
+{% if iface.type == 'physical' %}
+iface {{ iface.name }} inet manual
+{% if iface.mtu is defined %}
+        mtu {{ iface.mtu }}
+{% endif %}
+
+{% elif iface.type == 'bridge' %}
+iface {{ iface.name }} inet {{ 'static' if iface.address is defined else 'manual' }}
+{% if iface.address is defined %}
+        address {{ iface.address }}
+{% endif %}
+{% if iface.gateway is defined %}
+        gateway {{ iface.gateway }}
+{% endif %}
+{% if iface.bridge_ports is defined %}
+        bridge-ports {{ iface.bridge_ports }}
+{% endif %}
+        bridge-stp off
+        bridge-fd 0
+        bridge-vlan-aware yes
+{% if iface.bridge_vids is defined %}
+        bridge-vids {{ iface.bridge_vids }}
+{% endif %}
+{% if iface.bridge_pvid is defined %}
+        bridge-pvid {{ iface.bridge_pvid }}
+{% endif %}
+{% if iface.mtu is defined %}
+        mtu {{ iface.mtu }}
+{% endif %}
+{% for cmd in iface.post_up | default([]) %}
+        post-up {{ cmd }}
+{% endfor %}
+{% for cmd in iface.pre_down | default([]) %}
+        pre-down {{ cmd }}
+{% endfor %}
+
+{% elif iface.type == 'vlan' %}
+iface {{ iface.name }} inet {{ 'static' if iface.address is defined else 'manual' }}
+{% if iface.address is defined %}
+        address {{ iface.address }}
+{% endif %}
+{% if iface.gateway is defined %}
+        gateway {{ iface.gateway }}
+{% endif %}
+{% if iface.mtu is defined %}
+        mtu {{ iface.mtu }}
+{% endif %}
+{% for cmd in iface.post_up | default([]) %}
+        post-up {{ cmd }}
+{% endfor %}
+{% for cmd in iface.pre_down | default([]) %}
+        pre-down {{ cmd }}
+{% endfor %}
+
+{% endif %}
+{% endfor %}

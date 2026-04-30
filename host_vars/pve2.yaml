@@ -1,0 +1,58 @@
+---
+loopback_ip: "10.1.1.12"
+
+bgp_neighbors:
+  - ip: "10.50.0.11"
+    description: "pve1"
+  - ip: "10.50.0.13"
+    description: "pve3"
+
+network_interfaces:
+  # --- Physical ---
+  - name: eth1g
+    type: physical
+    mtu: 9000
+
+  - name: eth25g
+    type: physical
+    mtu: 9000
+
+  # --- Bridges ---
+  - name: vmbr0
+    type: bridge
+    description: "PVE MGMT — 1G NIC"
+    bridge_ports: eth1g
+    address: "10.7.0.12/24"
+    gateway: "10.7.0.1"
+    mtu: 9000
+    bridge_vids: "2-4094"
+
+  - name: vmbr1
+    type: bridge
+    description: "TRUNK — 2.5G NIC"
+    bridge_ports: eth25g
+    mtu: 9000
+    bridge_vids: "2-4094"
+    bridge_pvid: 4094
+    post_up:
+      - "bridge vlan del dev vmbr1 vid 1 self || true"
+      - "bridge vlan add dev vmbr1 vid 4094 pvid untagged self || true"
+
+  # --- VLANs ---
+  - name: vmbr1.10
+    type: vlan
+    description: "VLAN10 — Ceph Public"
+    address: "10.10.0.12/24"
+    mtu: 9000
+
+  - name: vmbr1.20
+    type: vlan
+    description: "VLAN20 — Ceph Cluster"
+    address: "10.20.0.12/24"
+    mtu: 9000
+
+  - name: vmbr1.50
+    type: vlan
+    description: "VLAN50 — PVE Migration"
+    address: "10.50.0.12/24"
+    mtu: 9000

@@ -1,0 +1,8 @@
+- name: Reload network interfaces
+  ansible.builtin.command: ifreload -a
+  changed_when: true
+
+- name: Restart FRR
+  ansible.builtin.service:
+    name: frr
+    state: restarted

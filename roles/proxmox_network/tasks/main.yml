@@ -1,0 +1,60 @@
+- name: Deploy top-level interfaces file
+  ansible.builtin.copy:
+    dest: /etc/network/interfaces
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+    content: |
+      # Managed by Ansible - do not edit manualy
+      # Source all snippets from interfaces.d/
+      source /etc/network/interfaces.d/*.conf
+  tags:
+    - network
+
+- name: Deploy base network configuration
+  ansible.builtin.template:
+    src: interfaces.j2
+    dest: /etc/network/interfaces.d/00-inet.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: 'python3 -c "import sys; open(sys.argv[1]).read()" %s'
+  notify: Reload network interfaces
+  tags:
+    - network
+
+- name: Deploy Tenant VXLAN/VRF configuration
+  ansible.builtin.template:
+    src: 99-tenant.conf.j2
+    dest: /etc/network/interfaces.d/99-{{ item.name }}.conf
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ tenants | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Reload network interfaces
+  tags:
+    - network
+    - tenants
+
+- name: Deploy FRR config
+  ansible.builtin.template:
+    src: frr.conf.j2
+    dest: /etc/frr/frr.conf
+    owner: frr
+    group: frr
+    mode: "0640"
+    #validate: "/usr/lib/frr/frr-reload.py --test %s"
+  tags:
+    - frr
+    - tenants
+  notify: Restart FRR
+
+- name: Reload FRR
+  ansible.builtin.command: vtysh -c "write" -c "clear bgp *"
+  changed_when: true
+  tags:
+    - frr
+    - tenants

@@ -1,0 +1,48 @@
+! Managed by Ansible — do not edit manually
+frr version 10.4.1
+frr defaults datacenter
+log syslog information
+service integrated-vtysh-config
+hostname {{ inventory_hostname }}
+!
+{% for tenant in tenants | default([]) %}
+vrf vrf-{{ tenant.name }}
+exit-vrf
+!
+{% endfor %}
+router bgp {{ bgp_as }}
+ bgp router-id {{ loopback_ip }}
+ no bgp default ipv4-unicast
+ neighbor {{ bgp_peer_group }} peer-group
+ neighbor {{ bgp_peer_group }} remote-as {{ bgp_as }}
+ neighbor {{ bgp_peer_group }} update-source {{ bgp_update_source }}
+{% for neighbor in bgp_neighbors %}
+ neighbor {{ neighbor.ip }} peer-group {{ bgp_peer_group }}
+ neighbor {{ neighbor.ip }} description {{ neighbor.description }}
+{% endfor %}
+ !
+ address-family ipv4 unicast
+  network {{ loopback_ip }}/32
+  neighbor {{ bgp_peer_group }} activate
+ exit-address-family
+ !
+ address-family l2vpn evpn
+  neighbor {{ bgp_peer_group }} activate
+  advertise-all-vni
+  advertise-svi-ip
+ exit-address-family
+exit
+!
+{% for tenant in tenants | default([]) %}
+router bgp {{ bgp_as }} vrf vrf-{{ tenant.name }}
+ bgp router-id {{ loopback_ip }}
+ !
+ address-family l2vpn evpn
+  advertise ipv4 unicast
+  rd {{ loopback_ip }}:{{ tenant.l3vni_id }}
+  route-target import {{ bgp_as }}:{{ tenant.l3vni_id }}
+  route-target export {{ bgp_as }}:{{ tenant.l3vni_id }}
+ exit-address-family
+exit
+!
+{% endfor %}

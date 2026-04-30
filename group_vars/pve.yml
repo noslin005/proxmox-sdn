@@ -1,0 +1,17 @@
+mtu_vxlan: 8950
+bgp_as: 65000
+bgp_peer_group: "PVE"
+bgp_update_source: "vmbr1.50"
+
+tenants:
+  - name: t1
+    alias: "Tenant-1"
+    vrf_table: 1001
+    l3vni_id: 50100
+    l2vni_id: 10100
+
+  - name: t2
+    alias: "Tenant-2"
+    vrf_table: 1002
+    l3vni_id: 50200
+    l2vni_id: 10200
